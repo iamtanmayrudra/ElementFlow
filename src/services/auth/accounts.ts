@@ -18,9 +18,10 @@ let repository: UserRepository | null = null;
 
 /** One repository per server process. */
 export function getUserRepository(): UserRepository {
-  repository ??= process.env.POSTGRES_URL
-    ? createPostgresUserRepository()
-    : createFileUserRepository();
+  if (process.env.NODE_ENV === "production" && !process.env.POSTGRES_URL) {
+    throw new Error("POSTGRES_URL is required for production account storage.");
+  }
+  repository ??= process.env.POSTGRES_URL ? createPostgresUserRepository() : createFileUserRepository();
   return repository;
 }
 

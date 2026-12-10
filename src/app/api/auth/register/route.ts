@@ -7,6 +7,8 @@ import { clientAddress, errorJson, isSameOrigin, readJsonBody } from "@/services
 import { limits } from "@/services/auth/limits";
 import { DuplicateEmailError } from "@/services/auth/user-store";
 
+export const runtime = "nodejs";
+
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return errorJson(403, "Request origin not allowed.");
 
@@ -37,9 +39,9 @@ export async function POST(request: Request) {
     if (error instanceof DuplicateEmailError) {
       return errorJson(409, "An account with this email already exists.");
     }
-    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET/.test(error.message)) {
+    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET|POSTGRES_URL/.test(error.message)) {
       console.error("auth configuration error", error);
-      return errorJson(503, "Authentication is not configured on this deployment.");
+      return errorJson(503, "Authentication storage is not configured on this deployment.");
     }
     console.error("register failed", error);
     return errorJson(500, "Something went wrong. Try again.");

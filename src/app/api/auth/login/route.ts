@@ -6,6 +6,8 @@ import { clientAddress, errorJson, isSameOrigin, readJsonBody } from "@/services
 import { limits } from "@/services/auth/limits";
 import { createSessionToken, resolveSessionSecret } from "@/services/auth/session";
 
+export const runtime = "nodejs";
+
 function tooMany(retryAfterSeconds: number): NextResponse {
   return errorJson(429, "Too many sign-in attempts. Try again later.", {
     "Retry-After": String(retryAfterSeconds),
@@ -41,9 +43,9 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     if (error instanceof AuthError) return errorJson(401, error.message);
-    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET/.test(error.message)) {
+    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET|POSTGRES_URL/.test(error.message)) {
       console.error("auth configuration error", error);
-      return errorJson(503, "Authentication is not configured on this deployment.");
+      return errorJson(503, "Authentication storage is not configured on this deployment.");
     }
     console.error("login failed", error);
     return errorJson(500, "Something went wrong. Try again.");
