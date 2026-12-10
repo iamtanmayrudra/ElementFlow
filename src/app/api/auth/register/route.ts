@@ -21,8 +21,11 @@ export async function POST(request: Request) {
   if (!body.ok) return errorJson(body.status, body.message);
 
   try {
+    // Resolve configuration before writing the account. On Vercel this also
+    // prevents a missing production secret from creating a half-registered user.
+    const sessionSecret = resolveSessionSecret();
     const user = await registerUser(getUserRepository(), body.value);
-    const token = createSessionToken(user.id, resolveSessionSecret());
+    const token = createSessionToken(user.id, sessionSecret);
     const response = NextResponse.json({ ok: true, user }, { status: 201 });
     setSessionCookie(response, token);
     return response;
@@ -33,6 +36,10 @@ export async function POST(request: Request) {
     }
     if (error instanceof DuplicateEmailError) {
       return errorJson(409, "An account with this email already exists.");
+    }
+    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET/.test(error.message)) {
+      console.error("auth configuration error", error);
+      return errorJson(503, "Authentication is not configured on this deployment.");
     }
     console.error("register failed", error);
     return errorJson(500, "Something went wrong. Try again.");

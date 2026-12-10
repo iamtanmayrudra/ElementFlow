@@ -33,13 +33,18 @@ export async function POST(request: Request) {
   if (!accountDecision.ok) return tooMany(accountDecision.retryAfterSeconds);
 
   try {
+    const sessionSecret = resolveSessionSecret();
     const user = await loginUser(getUserRepository(), body.value);
-    const token = createSessionToken(user.id, resolveSessionSecret());
+    const token = createSessionToken(user.id, sessionSecret);
     const response = NextResponse.json({ ok: true, user });
     setSessionCookie(response, token);
     return response;
   } catch (error) {
     if (error instanceof AuthError) return errorJson(401, error.message);
+    if (error instanceof Error && /COMPOFORGE_SESSION_SECRET/.test(error.message)) {
+      console.error("auth configuration error", error);
+      return errorJson(503, "Authentication is not configured on this deployment.");
+    }
     console.error("login failed", error);
     return errorJson(500, "Something went wrong. Try again.");
   }

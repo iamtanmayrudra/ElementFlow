@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { sql } from "@vercel/postgres";
 
 /*
  * Account storage behind a small interface. The file-backed store is for
@@ -154,6 +155,75 @@ export function createFileUserRepository(
         write(users);
         return next;
       });
+    },
+  };
+}
+
+/** Durable repository for Vercel Postgres. Set POSTGRES_URL in the Vercel project. */
+export function createPostgresUserRepository(): UserRepository {
+  let ready: Promise<void> | null = null;
+
+  function ensureTable(): Promise<void> {
+    ready ??= sql`
+      CREATE TABLE IF NOT EXISTS compoforge_users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL,
+        plan TEXT NOT NULL DEFAULT 'free'
+      )
+    `.then(() => undefined);
+    return ready;
+  }
+
+  function rowToUser(row: Record<string, unknown>): StoredUser {
+    return {
+      id: String(row.id),
+      name: String(row.name),
+      email: String(row.email),
+      passwordHash: String(row.password_hash),
+      createdAt: new Date(String(row.created_at)).toISOString(),
+      plan: row.plan === "pro" ? "pro" : "free",
+    };
+  }
+
+  return {
+    async findByEmail(email) {
+      await ensureTable();
+      const result = await sql`SELECT * FROM compoforge_users WHERE email = ${email} LIMIT 1`;
+      return result.rows[0] ? rowToUser(result.rows[0]) : null;
+    },
+    async findById(id) {
+      await ensureTable();
+      const result = await sql`SELECT * FROM compoforge_users WHERE id = ${id} LIMIT 1`;
+      return result.rows[0] ? rowToUser(result.rows[0]) : null;
+    },
+    async create(user) {
+      await ensureTable();
+      try {
+        await sql`
+          INSERT INTO compoforge_users (id, name, email, password_hash, created_at, plan)
+          VALUES (${user.id}, ${user.name}, ${user.email}, ${user.passwordHash}, ${user.createdAt}, ${user.plan ?? "free"})
+        `;
+      } catch (error) {
+        if (error instanceof Error && /unique/i.test(error.message)) {
+          throw new DuplicateEmailError();
+        }
+        throw error;
+      }
+    },
+    async update(id, patch) {
+      await ensureTable();
+      const current = await this.findById(id);
+      if (!current) return null;
+      const next = { ...current, ...patch };
+      await sql`
+        UPDATE compoforge_users
+        SET name = ${next.name}, password_hash = ${next.passwordHash}, plan = ${next.plan ?? "free"}
+        WHERE id = ${id}
+      `;
+      return next;
     },
   };
 }

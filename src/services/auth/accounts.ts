@@ -1,6 +1,7 @@
 import { resolveSessionSecret, verifySessionToken } from "./session";
 import {
   createFileUserRepository,
+  createPostgresUserRepository,
   toPublicUser,
   type PublicUser,
   type UserRepository,
@@ -17,7 +18,9 @@ let repository: UserRepository | null = null;
 
 /** One repository per server process. */
 export function getUserRepository(): UserRepository {
-  repository ??= createFileUserRepository();
+  repository ??= process.env.POSTGRES_URL
+    ? createPostgresUserRepository()
+    : createFileUserRepository();
   return repository;
 }
 
