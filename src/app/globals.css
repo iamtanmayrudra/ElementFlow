@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+/*
+ * CompoForge design tokens.
+ * Semantic CSS variables are the single source of truth for colour, radius and
+ * layout metrics. Tailwind utilities (bg-primary, text-muted-foreground, ...)
+ * are generated from them in the @theme block below.
+ */
+:root {
+  --background: #fafafb;
+  --foreground: #16161d;
+
+  --surface: #ffffff;
+  --surface-foreground: #16161d;
+
+  --muted: #f0f0f4;
+  --muted-foreground: #5f6070;
+
+  --border: #e3e3ea;
+  --input: #d4d4de;
+  --ring: #6d5dfc;
+
+  --primary: #5b4bf0;
+  --primary-hover: #4a3bd8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eeecff;
+
+  --success: #0f8a5f;
+  --success-soft: #e0f5ec;
+  --warning: #a35f00;
+  --warning-soft: #fdf0d9;
+  --destructive: #c8283d;
+  --destructive-soft: #fde6e9;
+
+  --radius: 0.625rem;
+
+  --sidebar-width: 16rem;
+  --topbar-height: 3.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e0e13;
+    --foreground: #ececf3;
+
+    --surface: #16161d;
+    --surface-foreground: #ececf3;
+
+    --muted: #1e1e28;
+    --muted-foreground: #9a9bb0;
+
+    --border: #2a2a37;
+    --input: #3a3a4a;
+    --ring: #8b7fff;
+
+    --primary: #7c6cff;
+    --primary-hover: #9183ff;
+    --primary-foreground: #0e0e13;
+    --primary-soft: #232042;
+
+    --success: #3ecf98;
+    --success-soft: #13302a;
+    --warning: #f0b45a;
+    --warning-soft: #33290f;
+    --destructive: #ff6b7e;
+    --destructive-soft: #381820;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Consistent, visible keyboard focus across the application. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Every button shows the pointer; disabled ones show that they cannot be used. */
+  button,
+  [role="button"],
+  [role="menuitem"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  button[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Editor canvas chrome (never part of exported output): give empty containers
+ * a visible, droppable area so they can be targeted.
+ */
+.cf-canvas
+  :is(
+    [data-node-type="section"],
+    [data-node-type="container"],
+    [data-node-type="flex"],
+    [data-node-type="grid"],
+    [data-node-type="card"]
+  ):empty {
+  min-height: 56px;
+  outline: 1px dashed #b8b8c8;
+  outline-offset: -1px;
+}
