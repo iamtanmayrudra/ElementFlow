@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   FolderKanban,
   Puzzle,
+  Image,
+  Crown,
   LayoutTemplate,
   Settings,
   type LucideIcon,
@@ -18,6 +20,8 @@ const ICONS: Record<NavItem["icon"], LucideIcon> = {
   dashboard: LayoutDashboard,
   projects: FolderKanban,
   components: Puzzle,
+  assets: Image,
+  plan: Crown,
   templates: LayoutTemplate,
   settings: Settings,
 };

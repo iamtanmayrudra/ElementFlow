@@ -80,6 +80,57 @@ export function parseOrderPaid(event: unknown): PaidOrder | null {
   return { userId: order.notes.userId, orderId: order.id };
 }
 
+/**
+ * Checks the signature Razorpay Checkout returns to the browser after a payment:
+ * HMAC-SHA256 of "order_id|payment_id" with the key secret. It only proves that
+ * Razorpay saw this order and payment; the caller must still check the order.
+ */
+export function verifyPaymentSignature(
+  input: { orderId: string; paymentId: string; signature: string },
+  keySecret: string,
+): boolean {
+  const expected = createHmac("sha256", keySecret)
+    .update(`${input.orderId}|${input.paymentId}`)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(input.signature);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export type RazorpayOrder = {
+  id?: unknown;
+  amount?: unknown;
+  currency?: unknown;
+  status?: unknown;
+  notes?: { userId?: unknown; plan?: unknown };
+};
+
+/** Reads one order from Razorpay's REST API, with the server's key secret. */
+export async function fetchOrder(orderId: string): Promise<RazorpayOrder | null> {
+  const { keyId, keySecret } = razorpayKeys();
+  const response = await fetch(`${API}/orders/${encodeURIComponent(orderId)}`, {
+    headers: { authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` },
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Razorpay order lookup failed with status ${response.status}`);
+  return (await response.json()) as RazorpayOrder;
+}
+
+export type OrderCheck = "paid" | "pending" | "refused";
+
+/**
+ * Decides whether an order grants Pro to this user: it must be our Pro order
+ * for the Pro price, created for this account, and fully paid. "pending" means
+ * the payment exists but Razorpay has not marked the order paid yet.
+ */
+export function checkProOrder(order: RazorpayOrder, userId: string): OrderCheck {
+  if (order.amount !== PRO_PRICE_PAISE || order.currency !== PRO_CURRENCY) return "refused";
+  if (order.notes?.plan !== "pro" || order.notes.userId !== userId) return "refused";
+  if (order.status === "paid") return "paid";
+  return order.status === "created" || order.status === "attempted" ? "pending" : "refused";
+}
+
 /** True when Razorpay keys are configured, so checkout can run. */
 export function isRazorpayConfigured(): boolean {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);

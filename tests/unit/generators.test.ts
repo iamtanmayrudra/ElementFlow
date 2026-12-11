@@ -248,7 +248,8 @@ describe("structure and syntax", () => {
       'import { Check as LucideCheck, Zap as LucideZap } from "lucide-react";',
     );
     expect(tsx).toContain('aria-label={"Fast"}');
-  });
+    // Type-checking against the repo's React and lucide types takes several seconds.
+  }, 30_000);
 
   it("generates Angular TypeScript that parses", async () => {
     const ts = file(

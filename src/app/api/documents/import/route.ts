@@ -15,7 +15,10 @@ export async function POST(request: Request) {
   if (!body.ok) return errorJson(body.status, body.message);
 
   try {
-    const summary = await importComponents(getDocumentStore(), user.id, body.value);
+    const summary = await importComponents(getDocumentStore(), user.id, body.value, {
+      plan: user.plan,
+      sample: null,
+    });
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {
     return workspaceErrorResponse(error);

@@ -82,6 +82,7 @@ async function EditorContent({
     <EditorShell
       originalDocument={view.original}
       currentDocument={view.current}
+      plan={user.plan}
     />
   );
 }

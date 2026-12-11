@@ -7,7 +7,7 @@ import {
 export interface PropFieldConfig {
   key: string;
   label: string;
-  kind: "text" | "textarea" | "number" | "select" | "checkbox" | "lines";
+  kind: "text" | "textarea" | "number" | "select" | "checkbox" | "lines" | "image-source";
   /** Value types for select fields whose options are numbers (e.g. heading level). */
   numeric?: boolean;
   options?: readonly string[];
@@ -61,10 +61,10 @@ export const PROP_FIELDS: Record<NodeType, readonly PropFieldConfig[]> = {
   image: [
     {
       key: "src",
-      label: "Image URL",
-      kind: "text",
+      label: "Image",
+      kind: "image-source",
       placeholder: "https://…",
-      hint: "https URL or a /path on this site.",
+      hint: "Upload an image, choose one you already uploaded, or paste an https URL.",
     },
     {
       key: "alt",

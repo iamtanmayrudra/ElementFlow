@@ -12,6 +12,13 @@ import type { Plan } from "@/services/auth/user-store";
 
 type RazorpayCheckout = new (options: Record<string, unknown>) => { open(): void };
 
+/** What Razorpay Checkout returns to the browser after a successful payment. */
+type PaymentResponse = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
 declare global {
   interface Window {
     Razorpay?: RazorpayCheckout;
@@ -47,7 +54,7 @@ export function PlanCard({ plan, priceLabel, razorpayConfigured, devPayments }: 
       ) : (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
-            Free accounts can build and export components. Pro unlocks the contest. Pay{" "}
+            Free accounts can build and export components. Pro unlocks the advanced elements. Pay{" "}
             {priceLabel} once, for life.
           </p>
           <div className="mt-5">
@@ -98,10 +105,8 @@ function RazorpayUpgrade({ priceLabel }: { priceLabel: string }) {
         description: "Pro plan, one-time payment",
         prefill: { name: body.name, email: body.email },
         theme: { color: "#6d5efc" },
-        handler: () => {
-          // The server grants Pro from Razorpay's webhook, not from this callback.
-          toast.info("Payment received. Pro turns on once Razorpay confirms it.");
-          setTimeout(() => router.refresh(), 3000);
+        handler: (payment: PaymentResponse) => {
+          void confirmPayment(payment);
         },
         modal: { ondismiss: () => setPending(false) },
       });
@@ -110,6 +115,36 @@ function RazorpayUpgrade({ priceLabel }: { priceLabel: string }) {
       toast.error("Could not reach the server. Check your connection.");
     } finally {
       setPending(false);
+    }
+  }
+
+  /**
+   * The server checks Razorpay's signature and the order, then turns Pro on. If
+   * Razorpay has not marked the order paid yet, the webhook finishes the upgrade.
+   */
+  async function confirmPayment(payment: PaymentResponse) {
+    try {
+      const response = await fetch("/api/billing/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payment),
+      });
+      if (response.ok) {
+        toast.success("Payment confirmed. You now have the Pro plan.");
+        router.refresh();
+        return;
+      }
+      if (response.status === 202) {
+        toast.info("Payment received. Pro turns on once Razorpay confirms it.");
+        setTimeout(() => router.refresh(), 3000);
+        return;
+      }
+      const body = (await response.json().catch(() => null)) as
+        | { error?: { message?: string } }
+        | null;
+      toast.error(body?.error?.message ?? "Could not confirm the payment. Contact support if you were charged.");
+    } catch {
+      toast.error("Could not reach the server to confirm the payment. Check your connection.");
     }
   }
 

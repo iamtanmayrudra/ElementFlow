@@ -12,6 +12,7 @@ const STATUS = {
   quota: 409,
   invalid: 400,
   not_found: 404,
+  plan: 403,
 } as const;
 
 /** Maps store and validation failures to responses; never leaks internals. */

@@ -18,7 +18,7 @@ export const MAX_DOCUMENTS_PER_USER = 200;
 export const MAX_VERSIONS_PER_COMPONENT = 20;
 export const MAX_LABEL_LENGTH = 80;
 
-export type DocumentStoreErrorCode = "exists" | "quota" | "invalid" | "not_found";
+export type DocumentStoreErrorCode = "exists" | "quota" | "invalid" | "not_found" | "plan";
 
 export class DocumentStoreError extends Error {
   constructor(

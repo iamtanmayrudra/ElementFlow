@@ -7,7 +7,8 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
+import { isElementAllowed } from "@/core/schema/element-access";
 import { findNode } from "@/core/editor/tree-operations";
 import {
   NODE_DEFINITIONS,
@@ -50,6 +51,7 @@ function ElementMenu({
   onPick: (type: NodeType) => void;
   menuRef: RefObject<HTMLDivElement | null>;
 }) {
+  const plan = useEditorStore((s) => s.plan);
   return (
     <div
       ref={menuRef}
@@ -73,19 +75,26 @@ function ElementMenu({
             </p>
             {types.map((type) => {
               const Icon = NODE_ICONS[type];
+              const locked = !isElementAllowed(plan, type);
               return (
                 <button
                   key={type}
                   type="button"
                   role="menuitem"
-                  onClick={() => onPick(type)}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-primary-soft focus:bg-primary-soft focus:outline-none"
+                  aria-disabled={locked || undefined}
+                  onClick={() => {
+                    if (!locked) onPick(type);
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus:outline-none ${locked ? "cursor-not-allowed text-muted-foreground" : "hover:bg-primary-soft focus:bg-primary-soft"}`}
                 >
                   <Icon
                     className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                   {NODE_DEFINITIONS[type].label}
+                  {locked ? (
+                    <Lock className="ml-auto size-3.5" aria-label="Needs the Pro plan" />
+                  ) : null}
                 </button>
               );
             })}

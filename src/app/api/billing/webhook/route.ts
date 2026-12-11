@@ -8,9 +8,10 @@ import {
 } from "@/services/billing/razorpay";
 
 /*
- * Razorpay calls this server to confirm a payment. The Pro plan is granted only
- * here, after the signature over the raw body checks out. The browser's
- * success callback never grants anything.
+ * Razorpay calls this server to confirm a payment. The Pro plan is granted here
+ * after the signature over the raw body checks out. The browser's success
+ * callback grants Pro too, but only after /api/billing/verify checks the
+ * payment signature and the order; this webhook covers a lost callback.
  */
 export async function POST(request: Request) {
   const rawBody = await request.text();

@@ -1,5 +1,7 @@
 "use client";
 
+import { isElementAllowed } from "@/core/schema/element-access";
+
 import {
   useEffect,
   useMemo,
@@ -169,6 +171,7 @@ function LayerRow({
 function AddLayerControl() {
   const toast = useToast();
   const insertNode = useEditorStore((s) => s.insertNode);
+  const plan = useEditorStore((s) => s.plan);
   const [type, setType] = useState<NodeType>("container");
 
   const add = () => {
@@ -194,8 +197,9 @@ function AddLayerControl() {
         {CATEGORY_ORDER.map((category) => (
           <optgroup key={category} label={CATEGORY_LABELS[category]}>
             {NODE_TYPES.filter((t) => NODE_DEFINITIONS[t].category === category).map((t) => (
-              <option key={t} value={t}>
+              <option key={t} value={t} disabled={!isElementAllowed(plan, t)}>
                 {NODE_DEFINITIONS[t].label}
+                {isElementAllowed(plan, t) ? "" : " (Pro)"}
               </option>
             ))}
           </optgroup>

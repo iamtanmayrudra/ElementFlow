@@ -17,7 +17,8 @@ const childIds = (id: string) =>
   findNode(root(), id)!.children.map((c) => c.id);
 
 beforeEach(() => {
-  store = createEditorStore(heroSectionDocument);
+  // These tests cover editing, not plan limits: run them as a Pro account.
+  store = createEditorStore(heroSectionDocument, undefined, { plan: "pro" });
 });
 
 describe("editor store: document edits", () => {

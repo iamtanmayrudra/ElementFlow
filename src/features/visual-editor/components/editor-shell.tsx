@@ -6,6 +6,7 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { ComponentDocument } from "@/core/schema/component.schema";
+import type { AccountPlan } from "@/core/schema/element-access";
 import { componentStorage } from "@/features/component-library/services/document-api";
 import { useEditorDnd, SILENT_ANNOUNCEMENTS } from "../hooks/use-editor-dnd";
 import { useEditorPersistence } from "../hooks/use-editor-persistence";
@@ -92,13 +93,18 @@ function EditorWorkspace() {
 export function EditorShell({
   originalDocument,
   currentDocument,
+  plan,
 }: {
   /** The built-in sample, or the document as first created. Reset returns here. */
   originalDocument: ComponentDocument;
   /** The document to edit: the user's saved copy, or the same as the original. */
   currentDocument: ComponentDocument;
+  /** The account plan: decides which elements can be added. */
+  plan: AccountPlan;
 }) {
-  const [store] = useState(() => createEditorStore(originalDocument, currentDocument));
+  const [store] = useState(() =>
+    createEditorStore(originalDocument, currentDocument, { plan }),
+  );
 
   return (
     <EditorStoreProvider value={store}>

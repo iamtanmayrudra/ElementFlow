@@ -32,7 +32,13 @@ import {
 } from "@/core/editor/tree-operations";
 import type { Breakpoint } from "@/core/schema/breakpoint";
 import type { ComponentDocument } from "@/core/schema/component.schema";
-import type { NodeType } from "@/core/schema/node-types";
+import { NODE_DEFINITIONS, type NodeType } from "@/core/schema/node-types";
+import {
+  isElementAllowed,
+  proElementLabels,
+  proElementsAdded,
+  type AccountPlan,
+} from "@/core/schema/element-access";
 
 /*
  * Editor state. Three concerns are kept apart on purpose:
@@ -68,6 +74,8 @@ export interface EditorState {
   persistence: PersistenceStatus;
   /** False until stored data has been looked up on the client. */
   hydrated: boolean;
+  /** Which elements this account may add (Pro elements need the Pro plan). */
+  plan: AccountPlan;
 
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
@@ -115,6 +123,18 @@ export type EditorStore = EditorState & EditorActions;
 
 const FAILED = (error: string): ActionResult => ({ ok: false, error });
 
+/** Refuses an edit that adds Pro elements to a free account. */
+function refuseProElements(
+  plan: AccountPlan,
+  before: ComponentDocument["root"],
+  after: ComponentDocument["root"],
+): ActionResult | null {
+  if (plan === "pro") return null;
+  const added = proElementsAdded(before, after);
+  if (added.length === 0) return null;
+  return FAILED(`${proElementLabels(added)} ${added.length === 1 ? "needs" : "need"} the Pro plan.`);
+}
+
 function toError(error: unknown): ActionResult {
   if (error instanceof TreeOperationError) return FAILED(error.message);
   throw error; // Not an expected editing error: surface the bug.
@@ -128,6 +148,7 @@ function toError(error: unknown): ActionResult {
 export function createEditorStore(
   initial: ComponentDocument,
   current?: ComponentDocument,
+  options: { plan?: AccountPlan } = {},
 ) {
   const start = current ?? initial;
   return createStore<EditorStore>()((set, get) => {
@@ -162,6 +183,7 @@ export function createEditorStore(
       saved: start,
       persistence: "idle",
       hydrated: current !== undefined,
+      plan: options.plan ?? "free",
       selectedNodeId: null,
       hoveredNodeId: null,
       breakpoint: "desktop",
@@ -214,6 +236,9 @@ export function createEditorStore(
         const target =
           placement ??
           resolveInsertPlacement(history.present.root, selectedNodeId);
+        if (!isElementAllowed(get().plan, type)) {
+          return FAILED(`${NODE_DEFINITIONS[type].label} needs the Pro plan.`);
+        }
         const node = createNode(type);
         try {
           const root = insertTreeNode(
@@ -222,6 +247,8 @@ export function createEditorStore(
             node,
             target.index,
           );
+          const refusal = refuseProElements(get().plan, history.present.root, root);
+          if (refusal) return refusal;
           commit({ ...history.present, root });
         } catch (error) {
           return toError(error);
@@ -272,6 +299,8 @@ export function createEditorStore(
         const { history } = get();
         try {
           const { root, newId } = duplicateTreeNode(history.present.root, id);
+          const refusal = refuseProElements(get().plan, history.present.root, root);
+          if (refusal) return refusal;
           commit({ ...history.present, root });
           set({
             selectedNodeId: newId,
@@ -314,6 +343,8 @@ export function createEditorStore(
         const { history } = get();
         const result = applyPatch(history.present, patch);
         if (!result.ok) return FAILED(result.error);
+        const refusal = refuseProElements(get().plan, history.present.root, result.value.root);
+        if (refusal) return refusal;
         commit(result.value);
         set({ history: breakCoalescing(get().history) });
         reconcile();

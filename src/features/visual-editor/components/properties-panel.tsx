@@ -16,6 +16,7 @@ import {
   SelectField,
   TextField,
 } from "../inspector/field-controls";
+import { ImageSourceField } from "../inspector/image-source-field";
 import { PROP_FIELDS, type PropFieldConfig } from "../inspector/prop-fields";
 import {
   STYLE_SECTIONS,
@@ -55,6 +56,8 @@ function PropField({
     updateNode(node.id, { props: { [field.key]: value } });
 
   switch (field.kind) {
+    case "image-source":
+      return <ImageSourceField node={node} field={field} />;
     case "checkbox":
       return (
         <CheckboxField

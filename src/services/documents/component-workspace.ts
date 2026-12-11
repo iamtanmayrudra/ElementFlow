@@ -4,6 +4,11 @@ import {
   type ComponentDocument,
 } from "@/core/schema/component.schema";
 import {
+  proElementLabels,
+  proElementsAdded,
+  type AccountPlan,
+} from "@/core/schema/element-access";
+import {
   DocumentStoreError,
   MAX_DOCUMENTS_PER_USER,
   MAX_LABEL_LENGTH,
@@ -69,15 +74,44 @@ export function listComponents(store: DocumentStore, ownerId: string): Promise<D
   return store.listDocuments(ownerId);
 }
 
+/**
+ * What the account may add. A free account cannot add Pro elements; the
+ * baseline is what the component already had (its saved copy, else the sample).
+ */
+export interface ElementAccess {
+  plan: AccountPlan;
+  sample: ComponentDocument | null;
+}
+
+function assertElementsAllowed(
+  access: ElementAccess | undefined,
+  document: ComponentDocument,
+  baseline: ComponentDocument | null,
+): void {
+  if (!access || access.plan === "pro") return;
+  const added = proElementsAdded(baseline?.root ?? null, document.root);
+  if (added.length > 0) {
+    throw new DocumentStoreError(
+      "plan",
+      `${proElementLabels(added)} ${added.length === 1 ? "needs" : "need"} the Pro plan.`,
+    );
+  }
+}
+
 /** Save the user's copy (creates it on the first edit of a built-in sample). */
 export async function saveComponent(
   store: DocumentStore,
   ownerId: string,
   value: unknown,
   componentId: string,
+  access?: ElementAccess,
 ): Promise<DocumentRecord> {
   const document = validDocument(value);
   expectId(document, componentId);
+  if (access && access.plan === "free") {
+    const existing = await store.getDocument(ownerId, componentId);
+    assertElementsAllowed(access, document, existing?.document ?? access.sample);
+  }
   return store.putDocument(ownerId, document, { create: false });
 }
 
@@ -85,8 +119,11 @@ export async function createComponent(
   store: DocumentStore,
   ownerId: string,
   value: unknown,
+  access?: ElementAccess,
 ): Promise<DocumentRecord> {
-  return store.putDocument(ownerId, validDocument(value), { create: true });
+  const document = validDocument(value);
+  assertElementsAllowed(access, document, null);
+  return store.putDocument(ownerId, document, { create: true });
 }
 
 const componentNameSchema = z.string().trim().min(1).max(100);
@@ -192,6 +229,7 @@ export async function importComponents(
   store: DocumentStore,
   ownerId: string,
   value: unknown,
+  access?: ElementAccess,
 ): Promise<ImportSummary> {
   const payload = importPayload.safeParse(value);
   if (!payload.success) {
@@ -203,6 +241,11 @@ export async function importComponents(
   for (const entry of payload.data.documents) {
     const parsed = parseComponentDocument(entry.document);
     if (!parsed.success) {
+      invalid += 1;
+      continue;
+    }
+    // A free account's import cannot bring in Pro elements; such components are counted as skipped.
+    if (access?.plan === "free" && proElementsAdded(null, parsed.data.root).length > 0) {
       invalid += 1;
       continue;
     }

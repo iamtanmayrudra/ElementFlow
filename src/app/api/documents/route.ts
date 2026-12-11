@@ -16,7 +16,10 @@ export async function POST(request: Request) {
   const value = body.value as { document?: unknown } | null;
 
   try {
-    const record = await createComponent(getDocumentStore(), user.id, value?.document);
+    const record = await createComponent(getDocumentStore(), user.id, value?.document, {
+      plan: user.plan,
+      sample: null,
+    });
     return NextResponse.json({ ok: true, document: record.document, updatedAt: record.updatedAt }, { status: 201 });
   } catch (error) {
     return workspaceErrorResponse(error);

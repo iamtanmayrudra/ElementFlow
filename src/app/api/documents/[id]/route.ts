@@ -24,7 +24,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const value = body.value as { document?: unknown } | null;
 
   try {
-    const record = await saveComponent(getDocumentStore(), user.id, value?.document, id);
+    const record = await saveComponent(getDocumentStore(), user.id, value?.document, id, {
+      plan: user.plan,
+      sample: await getComponentDocument(id),
+    });
     return NextResponse.json({ ok: true, updatedAt: record.updatedAt });
   } catch (error) {
     return workspaceErrorResponse(error);
