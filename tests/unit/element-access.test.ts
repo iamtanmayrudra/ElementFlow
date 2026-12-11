@@ -9,7 +9,10 @@ import {
   proElementsAdded,
 } from "@/core/schema/element-access";
 import { NODE_TYPES } from "@/core/schema/node-types";
-import { heroSectionDocument } from "@/features/component-library/templates/sample-documents";
+import {
+  accordionDocument,
+  heroSectionDocument,
+} from "@/features/component-library/templates/sample-documents";
 import { createEditorStore } from "@/features/visual-editor/store/editor.store";
 import {
   createComponent,
@@ -144,5 +147,11 @@ describe("editing with a plan", () => {
     expect(card).toBeDefined();
     const result = store.getState().duplicateNode(card!.id);
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("accordion sample", () => {
+  it("uses only basic elements, so free accounts can edit it", () => {
+    expect(proElementsAdded(null, accordionDocument.root)).toEqual([]);
   });
 });
