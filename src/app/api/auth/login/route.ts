@@ -6,8 +6,6 @@ import { clientAddress, errorJson, isSameOrigin, readJsonBody } from "@/services
 import { limits } from "@/services/auth/limits";
 import { createSessionToken, resolveSessionSecret } from "@/services/auth/session";
 
-export const runtime = "nodejs";
-
 function tooMany(retryAfterSeconds: number): NextResponse {
   return errorJson(429, "Too many sign-in attempts. Try again later.", {
     "Retry-After": String(retryAfterSeconds),

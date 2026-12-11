@@ -89,6 +89,48 @@ export async function createComponent(
   return store.putDocument(ownerId, validDocument(value), { create: true });
 }
 
+const componentNameSchema = z.string().trim().min(1).max(100);
+
+/**
+ * Rename the user's component. On a built-in sample this creates the user's
+ * copy, the same as any other edit.
+ */
+export async function renameComponent(
+  store: DocumentStore,
+  ownerId: string,
+  componentId: string,
+  value: unknown,
+  sample: ComponentDocument | null,
+): Promise<DocumentRecord> {
+  if (!COMPONENT_ID_PATTERN.test(componentId)) {
+    throw new DocumentStoreError("invalid", "Invalid component id.");
+  }
+  const name = componentNameSchema.safeParse(value);
+  if (!name.success) {
+    throw new DocumentStoreError("invalid", "Enter a name between 1 and 100 characters.");
+  }
+  const view = await loadComponent(store, ownerId, componentId, sample);
+  if (!view) throw new DocumentStoreError("not_found", "That component no longer exists.");
+  const document = validDocument({ ...view.current, name: name.data });
+  return store.putDocument(ownerId, document, { create: false });
+}
+
+/**
+ * Delete the user's saved copy and its history. For a built-in sample this
+ * resets it to the original; a sample with no saved copy cannot be deleted.
+ */
+export async function deleteComponent(
+  store: DocumentStore,
+  ownerId: string,
+  componentId: string,
+): Promise<void> {
+  if (!COMPONENT_ID_PATTERN.test(componentId)) {
+    throw new DocumentStoreError("invalid", "Invalid component id.");
+  }
+  const removed = await store.deleteDocument(ownerId, componentId);
+  if (!removed) throw new DocumentStoreError("not_found", "There is no saved copy to delete.");
+}
+
 const labelSchema = z.string().max(MAX_LABEL_LENGTH);
 
 export async function saveVersion(

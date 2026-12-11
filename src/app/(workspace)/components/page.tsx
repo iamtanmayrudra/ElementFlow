@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { countNodes } from "@/core/editor/tree-operations";
 import type { ComponentDocument } from "@/core/schema/component.schema";
 import { GenerateComponentForm } from "@/features/ai-builder/components/generate-component-form";
+import { ComponentCardActions } from "@/features/component-library/components/component-card-actions";
 import { ImportLocalComponents } from "@/features/component-library/components/import-local-components";
 import { getComponentDocuments } from "@/features/component-library/services/component-library.service";
 import { requireUser } from "@/services/auth/current-user";
@@ -70,6 +71,11 @@ async function ComponentsList() {
                   <Badge>{countNodes(doc.root)} nodes</Badge>
                   {origin === "sample" ? <Badge>Sample</Badge> : null}
                   {origin === "edited" ? <Badge>Edited</Badge> : null}
+                  <ComponentCardActions
+                    componentId={doc.id}
+                    name={doc.name}
+                    origin={origin}
+                  />
                 </CardContent>
               </Card>
             </li>

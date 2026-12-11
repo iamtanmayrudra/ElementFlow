@@ -21,7 +21,7 @@ const KEEPALIVE_LIMIT_BYTES = 60_000;
 
 async function send<T>(
   url: string,
-  method: "POST" | "PUT" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   body?: unknown,
   keepalive = false,
 ): Promise<T> {
@@ -50,6 +50,15 @@ export async function saveComponent(document: ComponentDocument, keepalive = fal
 
 export async function createComponent(document: ComponentDocument): Promise<void> {
   await send("/api/documents", "POST", { document });
+}
+
+export async function renameComponent(componentId: string, name: string): Promise<void> {
+  await send(`/api/documents/${encodeURIComponent(componentId)}`, "PATCH", { name });
+}
+
+/** Deletes the saved copy; for a built-in sample this resets it to the original. */
+export async function deleteComponent(componentId: string): Promise<void> {
+  await send(`/api/documents/${encodeURIComponent(componentId)}`, "DELETE");
 }
 
 export async function addVersion(

@@ -66,6 +66,8 @@ export interface DocumentStore {
     options: { create: boolean },
     now?: Date,
   ): Promise<DocumentRecord>;
+  /** Removes this owner's copy and its version history. False when there was none. */
+  deleteDocument(ownerId: string, id: string): Promise<boolean>;
   listVersions(ownerId: string, componentId: string): Promise<VersionRecord[]>;
   /** Newest first. Identical to the newest version: returns it unchanged. */
   addVersion(
@@ -238,6 +240,22 @@ export function createDocumentStore(backend: StateBackend): DocumentStore {
           (d) => !(d.ownerId === ownerId && d.document.id === document.id),
         );
         return { next: { ...state, documents: [...others, record] }, result: record };
+      }),
+
+    deleteDocument: (ownerId, id) =>
+      run((state) => {
+        if (ownedBy(state, ownerId, id).length === 0) return { result: false };
+        return {
+          next: {
+            documents: state.documents.filter(
+              (d) => !(d.ownerId === ownerId && d.document.id === id),
+            ),
+            versions: state.versions.filter(
+              (v) => !(v.ownerId === ownerId && v.componentId === id),
+            ),
+          },
+          result: true,
+        };
       }),
 
     listVersions: (ownerId, componentId) =>

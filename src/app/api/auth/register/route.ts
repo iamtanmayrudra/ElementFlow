@@ -7,8 +7,6 @@ import { clientAddress, errorJson, isSameOrigin, readJsonBody } from "@/services
 import { limits } from "@/services/auth/limits";
 import { DuplicateEmailError } from "@/services/auth/user-store";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return errorJson(403, "Request origin not allowed.");
 
