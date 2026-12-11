@@ -15,6 +15,7 @@ import {
   Tag,
   TextCursorInput,
   ChevronsUpDown,
+  ChevronDown,
   RectangleHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export const NODE_ICONS: Record<NodeType, LucideIcon> = {
   textarea: AlignLeft,
   checkbox: SquareCheck,
   select: ChevronsUpDown,
+  accordion: ChevronDown,
 };
 
 export const CATEGORY_LABELS: Record<NodeCategory, string> = {

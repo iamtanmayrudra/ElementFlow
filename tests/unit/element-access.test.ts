@@ -151,7 +151,7 @@ describe("editing with a plan", () => {
 });
 
 describe("accordion sample", () => {
-  it("uses only basic elements, so free accounts can edit it", () => {
-    expect(proElementsAdded(null, accordionDocument.root)).toEqual([]);
+  it("needs Pro only for its accordion panels", () => {
+    expect(proElementsAdded(null, accordionDocument.root)).toEqual(["accordion"]);
   });
 });

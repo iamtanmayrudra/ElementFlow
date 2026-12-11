@@ -469,6 +469,8 @@ const TYPE_WORDS: Record<string, string> = {
   checkbox: "checkbox",
   input: "input",
   field: "input",
+  accordion: "accordion",
+  faq: "accordion",
 };
 
 function typeFromWords(text: string): string | null {
@@ -484,6 +486,7 @@ const TEXT_PROP: Record<string, string> = {
   badge: "text",
   link: "text",
   button: "label",
+  accordion: "title",
 };
 
 function newNodeFor(type: string): Draft | null {
@@ -511,6 +514,8 @@ function newNodeFor(type: string): Draft | null {
       return { type: "checkbox", props: { label: "Checkbox", checked: false } };
     case "input":
       return input("Label", "text");
+    case "accordion":
+      return { type: "accordion", props: { title: "Accordion item", open: true } };
     default:
       return null;
   }

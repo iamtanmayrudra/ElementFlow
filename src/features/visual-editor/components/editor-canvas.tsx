@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ComponentRenderer } from "@/core/renderer/component-renderer";
 import { hitTestSurface } from "../canvas/hit-test";
 import {
@@ -10,6 +10,26 @@ import {
 import { selectDocument } from "../store/editor.store";
 import { AddAfterLayer } from "./add-after-layer";
 import { HoverOutline, SelectionOverlay } from "./selection-overlay";
+
+/**
+ * A click on an accordion's title expands or collapses it in the preview.
+ * This only changes the preview: the document keeps its "Open by default" value.
+ */
+function toggleAccordionTitle(
+  event: ReactMouseEvent<HTMLDivElement>,
+  nodeId: string | null,
+) {
+  if (!nodeId) return;
+  const panel = event.currentTarget.querySelector<HTMLDetailsElement>(
+    `details[data-node-id="${CSS.escape(nodeId)}"]`,
+  );
+  const title = panel?.querySelector("summary");
+  if (!panel || !title) return;
+  const box = title.getBoundingClientRect();
+  if (event.clientY >= box.top && event.clientY <= box.bottom) {
+    panel.open = !panel.open;
+  }
+}
 
 /**
  * Interactive canvas. The rendered component stays inert (`pointer-events:
@@ -73,6 +93,7 @@ export function EditorCanvas() {
         onClick={(event) => {
           const hit = hitTestSurface("canvas", event.clientX, event.clientY);
           store.getState().selectNode(hit?.id ?? null);
+          toggleAccordionTitle(event, hit?.id ?? null);
         }}
         onPointerMove={(event) => {
           if (store.getState().activeDrag) return;

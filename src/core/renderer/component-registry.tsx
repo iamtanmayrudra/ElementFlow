@@ -100,6 +100,13 @@ const CONTROL_STYLE: CSSProperties = {
   color: "#111827",
 };
 
+/** Same values as the generated accordion summary (ir.ts). */
+const SUMMARY_STYLE: CSSProperties = {
+  cursor: "pointer",
+  padding: "16px 20px",
+  fontWeight: 600,
+};
+
 function dataAttrs(node: ComponentNode) {
   return { "data-node-id": node.id, "data-node-type": node.type } as const;
 }
@@ -271,4 +278,18 @@ export const COMPONENT_REGISTRY: Readonly<Record<NodeType, NodeRenderer>> = {
       </label>
     );
   },
+
+  accordion: ({ node, props, style, children }) => (
+    // The key changes with the "open" prop, so toggling it in the inspector
+    // remounts the panel in its new state; clicks on the summary still work.
+    <details
+      key={String(props.open === true)}
+      {...dataAttrs(node)}
+      style={style}
+      open={props.open === true}
+    >
+      <summary style={SUMMARY_STYLE}>{String(props.title)}</summary>
+      {children}
+    </details>
+  ),
 };

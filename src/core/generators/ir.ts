@@ -61,6 +61,13 @@ const INTERACTIVE_TYPES: ReadonlySet<NodeType> = new Set([
   "select",
 ]);
 
+/** Same values as the preview's accordion summary (component-registry). */
+const SUMMARY_DECLARATIONS = [
+  "cursor: pointer;",
+  "padding: 16px 20px;",
+  "font-weight: 600;",
+];
+
 /** Same values as the preview's form-control style (component-registry). */
 const CONTROL_DECLARATIONS = [
   "font: inherit;",
@@ -84,6 +91,8 @@ interface BuildContext {
   icons: Set<IconName>;
   /** Class names of form controls that receive the control style. */
   controlClasses: string[];
+  /** Class names of accordion summaries that receive the summary style. */
+  summaryClasses: string[];
 }
 
 function optionalString(value: unknown): string | undefined {
@@ -208,6 +217,31 @@ function build(node: ComponentNode, ctx: BuildContext): IRElement {
           label,
           svg: renderIconMarkup(name, { className: cls, label }),
         },
+      };
+    }
+
+    case "accordion": {
+      // Native <details>: expands and collapses in the browser with no script.
+      const summaryClass = `${cls}-summary`;
+      ctx.summaryClasses.push(summaryClass);
+      return {
+        ...base,
+        tag: "details",
+        attrs: [
+          classAttr,
+          ...(props.open === true ? [{ name: "open", value: true as const }] : []),
+        ],
+        children: [
+          {
+            nodeId: node.id,
+            type: node.type,
+            tag: "summary",
+            attrs: [{ name: "class", value: summaryClass }],
+            text: String(props.title),
+            children: [],
+          },
+          ...children,
+        ],
       };
     }
 
@@ -366,6 +400,7 @@ export function buildIR(document: ComponentDocument): IR {
     warnings: [],
     icons: new Set(),
     controlClasses: [],
+    summaryClasses: [],
   };
   const root = build(document.root, ctx);
 
@@ -386,7 +421,16 @@ export function buildIR(document: ComponentDocument): IR {
         ].join("\n")
       : "";
 
-  const css = [generateResponsiveCss(document).trimEnd(), controlCss]
+  const summaryCss =
+    ctx.summaryClasses.length > 0
+      ? [
+          `${ctx.summaryClasses.map((c) => `.${c}`).join(",\n")} {`,
+          ...SUMMARY_DECLARATIONS.map((d) => `  ${d}`),
+          "}",
+        ].join("\n")
+      : "";
+
+  const css = [generateResponsiveCss(document).trimEnd(), controlCss, summaryCss]
     .filter(Boolean)
     .join("\n\n");
 

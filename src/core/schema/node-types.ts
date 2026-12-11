@@ -21,6 +21,7 @@ export const NODE_TYPES = [
   "textarea",
   "checkbox",
   "select",
+  "accordion",
 ] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -332,6 +333,25 @@ export const NODE_DEFINITIONS: Readonly<Record<NodeType, NodeDefinition>> = {
       alignItems: "center",
       gap: "8px",
       fontSize: "14px",
+    },
+  },
+  accordion: {
+    type: "accordion",
+    label: "Accordion",
+    category: "content",
+    canHaveChildren: true,
+    propsSchema: z.strictObject({
+      title: label,
+      // Whether the panel starts expanded. Native <details>, so it works without script.
+      open: z.boolean(),
+    }),
+    defaultProps: { title: "Accordion item", open: true },
+    defaultStyles: {
+      width: "100%",
+      border: "1px solid #e5e7eb",
+      borderRadius: "12px",
+      backgroundColor: "#ffffff",
+      overflow: "hidden",
     },
   },
   select: {

@@ -150,6 +150,21 @@ const raw = {
         ],
       },
       {
+        id: "faq",
+        type: "accordion",
+        props: { title: "Can I cancel? <yes> & \"sure\"", open: false },
+        styles: { base: { border: "1px solid #e5e7eb", borderRadius: "12px" } },
+        children: [
+          {
+            id: "faq-answer",
+            type: "paragraph",
+            props: { text: "Cancel any time from settings." },
+            styles: { base: { padding: "0 20px 16px", margin: 0 } },
+            children: [],
+          },
+        ],
+      },
+      {
         id: "signup",
         type: "flex",
         props: {},

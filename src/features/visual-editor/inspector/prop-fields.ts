@@ -106,6 +106,10 @@ export const PROP_FIELDS: Record<NodeType, readonly PropFieldConfig[]> = {
     { key: "checked", label: "Checked by default", kind: "checkbox" },
     NAME_FIELD,
   ],
+  accordion: [
+    { key: "title", label: "Title", kind: "text" },
+    { key: "open", label: "Open by default", kind: "checkbox" },
+  ],
   select: [
     { key: "label", label: "Label", kind: "text" },
     {

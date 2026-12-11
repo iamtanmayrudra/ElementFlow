@@ -303,55 +303,21 @@ export const signupCardDocument: ComponentDocument = {
   ),
 };
 
-/**
- * One accordion row: a header with the question and a +/− marker, then the
- * answer and a divider when open. Built from basic elements only, so free
- * accounts can edit it. The editor has no collapsing element, so the open
- * row is drawn expanded and the others show their header only.
- */
-function accordionItem(
-  id: string,
-  question: string,
-  answer: string | null,
-  divider: boolean,
-): ComponentNode[] {
-  const open = answer !== null;
-  const items: ComponentNode[] = [
+/** A native accordion panel: the title is the summary, the answer is its content. */
+function faqPanel(id: string, title: string, answer: string, open: boolean): ComponentNode {
+  return withStyles(
     withChildren(
-      createNode("flex", {
-        id: `${id}-header`,
-        styles: {
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "16px 20px",
-        },
-      }),
+      createNode("accordion", { id, name: `FAQ: ${title}`, props: { title, open } }),
       [
-        createNode("heading", {
-          id: `${id}-question`,
-          props: { text: question, level: 3 },
-          styles: { fontSize: "16px", fontWeight: 600, margin: 0, color: "token(colors.text)" },
-        }),
         createNode("paragraph", {
-          id: `${id}-marker`,
-          props: { text: open ? "−" : "+" },
-          styles: { fontSize: "20px", color: "token(colors.primary)", margin: 0 },
+          id: `${id}-answer`,
+          props: { text: answer },
+          styles: { padding: "0 20px 16px", color: "token(colors.muted)", margin: 0 },
         }),
       ],
     ),
-  ];
-  if (open) {
-    items.push(
-      createNode("paragraph", {
-        id: `${id}-answer`,
-        props: { text: answer },
-        styles: { padding: "0 20px 16px", color: "token(colors.muted)", margin: 0 },
-      }),
-    );
-  }
-  if (divider) items.push(createNode("divider", { id: `${id}-divider` }));
-  return items;
+    { base: { width: "100%", border: "1px solid #e5e7eb", borderRadius: "token(radii.card)", overflow: "hidden", backgroundColor: "#ffffff" } },
+  );
 }
 
 export const accordionDocument: ComponentDocument = {
@@ -360,29 +326,31 @@ export const accordionDocument: ComponentDocument = {
   name: "Accordion",
   tokens: TOKENS,
   breakpoints: BREAKPOINTS,
-  root: withChildren(
-    createNode("container", {
-      id: "accordion-root",
-      name: "Accordion",
-      styles: {
-        maxWidth: "640px",
-        margin: "48px auto",
-        border: "1px solid #e5e7eb",
-        borderRadius: "token(radii.card)",
-        overflow: "hidden",
-        backgroundColor: "#ffffff",
-      },
-    }),
-    [
-      ...accordionItem(
-        "faq-what",
-        "What is CompoForge?",
-        "CompoForge is a visual editor for reusable website components. Build once, then export to HTML, React, Vue, Angular, Shopify or Laravel.",
-        true,
-      ),
-      ...accordionItem("faq-price", "How much does Pro cost?", null, true),
-      ...accordionItem("faq-export", "Can I export my components?", null, false),
-    ],
+  root: withStyles(
+    withChildren(
+      createNode("container", { id: "accordion-root", name: "Accordion" }),
+      [
+        faqPanel(
+          "faq-what",
+          "What is CompoForge?",
+          "CompoForge is a visual editor for reusable website components. Build once, then export to HTML, React, Vue, Angular, Shopify or Laravel.",
+          true,
+        ),
+        faqPanel(
+          "faq-price",
+          "How much does Pro cost?",
+          "Pro is a one-time payment that unlocks the advanced form and layout elements.",
+          false,
+        ),
+        faqPanel(
+          "faq-export",
+          "Can I export my components?",
+          "Yes. Export any component as HTML, React, Vue, Angular, Shopify or Laravel code.",
+          false,
+        ),
+      ],
+    ),
+    { base: { maxWidth: "640px", margin: "48px auto", display: "flex", flexDirection: "column", gap: "12px" } },
   ),
 };
 
